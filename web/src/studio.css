@@ -420,27 +420,6 @@
 }
 .studio .walk-controls[hidden] { display: none; }
 
-.studio .simulation-dock {
-  background: var(--paper);
-  height: var(--viewport-height);
-  border-left: 1px solid #738072;
-}
-.studio .walk-clinic:fullscreen .simulation-dock,
-.studio .walk-clinic.walk-expanded .simulation-dock { height: 100%; }
-.studio .simulation-dock-bar {
-  padding-inline: 15px;
-  border-bottom-color: #cbd0c4;
-  border-radius: 0;
-  background: #e5e9de;
-  color: #344f40;
-  font: 650 .73rem/1.35 var(--technical);
-}
-.studio .simulation-dock-bar button {
-  border: 1px solid #9baea0;
-  border-radius: 2px;
-  background: #f6f7ed;
-}
-.studio .simulation-dock-bar button:hover { background: #dbe5d7; }
 .studio .simulation-fallback p { color: var(--frame-muted); }
 .studio .panel,
 .studio .criterion,
@@ -485,16 +464,6 @@
   .studio .case-objectives { grid-template-columns: 1fr; }
   .studio .case-objectives li { border-top: 1px solid var(--line); }
   .studio .case-objectives li:first-child { border-left: 0; }
-  .studio .simulation-stage.has-tool .simulation-dock {
-    max-height: none;
-    height: 100%;
-    border-left: 0;
-  }
-  .studio .walk-clinic:fullscreen .simulation-stage.has-tool .simulation-dock,
-  .studio .walk-clinic.walk-expanded .simulation-stage.has-tool .simulation-dock { height: 90%; }
-  .studio .simulation-stage.is-fallback.has-tool .simulation-dock {
-    height: clamp(330px, 62dvh, 560px);
-  }
   .studio .walk-minimap { top: 8px; right: 8px; }
 }
 @media (max-width: 560px) {
@@ -534,4 +503,81 @@
 @media (max-width: 560px) {
   .studio .rail { display: grid; justify-content: stretch; }
   .studio .rail nav { width: 100%; gap: 2px; }
+}
+
+/* Using a monitor takes over the viewport, without resizing the walking view. */
+.studio .simulation-stage.has-tool .walk-screen {
+  flex: 1;
+  width: auto;
+}
+.studio .simulation-stage.has-tool .walk-reticle,
+.studio .simulation-stage.has-tool .walk-minimap,
+.studio .simulation-stage.has-tool .walk-prompt {
+  visibility: hidden;
+}
+.terminal-view {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: clamp(6px, 2vw, 25px);
+  background: #0f1a17a6;
+}
+.clinical-terminal {
+  width: min(100%, 840px);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--paper);
+  color: #263b31;
+  border: 6px solid #263431;
+  border-radius: 8px;
+  box-shadow: 0 16px 38px #101713aa;
+}
+.clinical-terminal-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 7px 12px;
+  background: #203a32;
+  color: #f0ebd7;
+  font: 650 .75rem/1.35 var(--technical);
+}
+.clinical-terminal-bar small { color: #c2ccbc; }
+.clinical-terminal-bar div { display: flex; gap: 7px; }
+.clinical-terminal-bar button {
+  background: #ebeddf;
+  border: 1px solid #bcc9b8;
+  border-radius: 2px;
+  color: #243c31;
+  padding: 5px 9px;
+}
+.clinical-terminal-bar button:hover { background: #e6cc8c; }
+.is-fallback .terminal-view {
+  position: static;
+  width: 100%;
+  height: clamp(340px, 65dvh, 620px);
+}
+.studio .simulation-stage.is-fallback.has-tool { flex-direction: column; }
+@media (min-width: 741px) {
+  .clinical-terminal .tool-interview { height: 100%; }
+  .clinical-terminal .tool-interview > .timeline-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .clinical-terminal .tool-interview .timeline {
+    flex: 1 1 auto;
+    min-height: 60px;
+    max-height: none;
+  }
+  .clinical-terminal .chat-composer { flex: none; padding: 10px 14px; }
+  .clinical-terminal .chat-composer textarea { height: 60px; min-height: 48px; }
 }

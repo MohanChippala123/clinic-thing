@@ -248,6 +248,7 @@ function App() {
                   onTask={destination => visitRoom(destination, true)}
                   onBack={() => setTool(null)}
                   onChart={() => setTool('chart')}
+                  chartOpen={tool === 'chart'}
                   toolOpen={tool !== null}
                   progress={progress}>
                   <div className="simulation-tool-content" aria-label="Patient station">

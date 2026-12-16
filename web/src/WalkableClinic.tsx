@@ -10,16 +10,21 @@ import { clinicSurface } from './clinicSurfaces';
 import { clinicRooms, type RoomId } from './roomCatalog';
 
 type Destination = typeof clinicRooms[number];
-const stations: { id: RoomId; x: number; z: number }[] = [
-  {id:'consult',x:-4.9,z:3.1}, {id:'exam',x:4.9,z:3.1},
-  {id:'lab',x:-4.9,z:-2.62}, {id:'plan',x:4.9,z:-2.62},
-];
+const stations = [
+  {id:'consult', x:-5, z:4.71, base:.795, front:-1, asset:'Consultation computer display', title:'Patient interview'},
+  {id:'exam', x:5.64, z:1, base:.973, front:1, asset:'', title:'Examination'},
+  {id:'lab', x:-5.12, z:-3.42, base:.795, front:1, asset:'Diagnostics computer display', title:'Tests and results'},
+  {id:'plan', x:5.1, z:-3.49, base:.795, front:1, asset:'Planning computer display', title:'Assessment and plan'},
+] as const;
+const operatingRange = 2.85;
 
-export default function WalkableClinic({ patient, onTask, onBack, onChart, toolOpen, progress, children }: {
+
+export default function WalkableClinic({ patient, onTask, onBack, onChart, chartOpen, toolOpen, progress, children }: {
   patient: string;
   onTask: (room: RoomId) => void;
   onBack: () => void;
   onChart: () => void;
+  chartOpen: boolean;
   toolOpen: boolean;
   progress: {interview:boolean; exam:boolean; tests:boolean; plan:boolean};
   children: ReactNode;
@@ -35,6 +40,9 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
   const [target,setTarget]=useState<Destination>();
   const [location, setLocation] = useState<RoomId | 'corridor'>('corridor');
   const [failed,setFailed]=useState(false);
+  const [activeMonitor, setActiveMonitor] = useState<Destination>();
+  const terminalRef = useRef<HTMLDivElement>(null);
+  const activeRoom = useRef<RoomId | undefined>(undefined);
   const focusGame = () => viewport.current?.querySelector('canvas')?.focus({preventScroll:true});
 
   async function toggleFullscreen() {
@@ -52,14 +60,22 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
     focusGame();
   }
 
-  activate.current=room => onTask(room);
+  activate.current = room => {
+    activeRoom.current = room;
+    setActiveMonitor(clinicRooms.find(item => item.id === room));
+    onTask(room);
+  };
   const returnToFloor = () => {
     onBack();
-    focusGame();
+    requestAnimationFrame(focusGame);
   };
   const wasToolOpen = useRef(toolOpen);
   useEffect(() => {
-    if (toolOpen && !wasToolOpen.current) keys.current.clear();
+    if (toolOpen && !wasToolOpen.current) {
+      keys.current.clear();
+      terminalRef.current?.focus({preventScroll:true});
+    }
+    if (!toolOpen) activeRoom.current = undefined;
     wasToolOpen.current = toolOpen;
   }, [toolOpen]);
 
@@ -103,6 +119,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
     const scene=new T.Scene();
     scene.background=new T.Color(0xe3ebe6);
     const camera=new T.PerspectiveCamera(64,1,.07,55);
+    const terminalCamera = new T.PerspectiveCamera(51,1,.035,15);
     camera.rotation.order='YXZ';
     camera.position.set(0,1.62,7);
     const ambient = new T.HemisphereLight(0xf3f8ff,0xb4a494,1.55);
@@ -303,7 +320,6 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       box(sign*7.39,1.5,z,.08,2.95,5.65,palette[i]);
       label(room.name,sign*1.46,2.8,z,-sign*Math.PI/2);
       label(room.name,sign*7.31,2.38,z,-sign*Math.PI/2,false);
-      const marker=box(x,.024,stationZ,.68,.032,.68,0xe2c579);marker.rotation.y=Math.PI/4;runtimeObjects.add(marker);
       const roomLight = new T.PointLight(id==='consult'||id==='plan'?0xffebd1:0xe4f6ff,16,7,2);
       roomLight.position.set(sign*4.3,2.79,z-.45);
       scene.add(roomLight);
@@ -372,6 +388,45 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
 
     const originalArchitecture = scene.children.filter(object =>
       !beforeArchitecture.has(object) && !runtimeObjects.has(object) && !(object instanceof T.Light));
+    const monitorScreens = new Map<T.Mesh, RoomId>();
+    const temporaryMonitors = new Map<RoomId, T.Group>();
+    for (const station of stations) {
+      const display = new T.Group();
+      // The screen mesh stays in the scene whether the imported furniture loads or not.
+      const screenCanvas = document.createElement('canvas');
+      screenCanvas.width = 512;
+      screenCanvas.height = 288;
+      const context = screenCanvas.getContext('2d')!;
+      context.fillStyle = '#132a27';
+      context.fillRect(0,0,512,288);
+      context.fillStyle = '#e0c481';
+      context.fillRect(32,36,44,3);
+      context.font = '600 19px monospace';
+      context.fillText('CLINICFORGE', 32, 75);
+      context.fillStyle = '#f5f6ec';
+      context.font = '600 34px system-ui';
+      context.fillText(station.title, 32, 150);
+      context.fillStyle = '#bdc9ba';
+      context.font = '19px monospace';
+      context.fillText('OPEN TERMINAL  →', 32, 226);
+      const map = new T.CanvasTexture(screenCanvas);
+      map.colorSpace = T.SRGBColorSpace;
+      textures.push(map);
+      const screen = new T.Mesh(new T.PlaneGeometry(.55,.30),
+        new T.MeshBasicMaterial({map, toneMapped:false}));
+      screen.position.set(station.x,station.base+.33,station.z+station.front*.114);
+      if (station.front === -1) screen.rotation.y = Math.PI;
+      scene.add(screen);
+      monitorScreens.set(screen, station.id);
+      const casing = box(station.x,station.base+.33,station.z,.58,.33,.21,0x263431);
+      const stem = box(station.x,station.base+.11,station.z,.04,.21,.045,0x263431);
+      const foot = box(station.x,station.base+.015,station.z,.25,.03,.16,0x263431);
+      display.attach(casing);
+      display.attach(stem);
+      display.attach(foot);
+      scene.add(display);
+      temporaryMonitors.set(station.id,display);
+    }
     new GLTFLoader().load(clinicAsset, ({scene: clinic}) => {
       if (disposed) { disposeMeshes(clinic); return; }
       blenderClinicLoaded = true;
@@ -425,6 +480,29 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       });
       // Retain the lightweight avatar if a future asset is missing the morphs.
       if (seatedPatient) seatedPatient.figure.visible = !importedPatient;
+      for (const station of stations) {
+        const model = station.asset && clinic.getObjectByName(T.PropertyBinding.sanitizeNodeName(station.asset));
+        if (model) {
+          if (station.front === 1) model.rotateY(Math.PI);
+          temporaryMonitors.get(station.id)!.visible = false;
+        }
+      }
+      // Keep the lab and planning keyboards on the operator's side of the displays.
+      for (const suffix of ['001', '002']) {
+        for (const part of ['Keyboard', 'Low profile key']) {
+          const object = clinic.getObjectByName(T.PropertyBinding.sanitizeNodeName(part + '.' + suffix));
+          if (object) object.position.z -= .52;
+        }
+      }
+      const examination = stations.find(station => station.id === 'exam')!;
+      const displayModel = clinic.getObjectByName(T.PropertyBinding.sanitizeNodeName(stations[0].asset));
+      if (displayModel) {
+        const examDisplay = displayModel.clone();
+        examDisplay.position.set(examination.x,examination.base,-examination.z);
+        examDisplay.rotateY(Math.PI);
+        clinic.add(examDisplay);
+        temporaryMonitors.get('exam')!.visible = false;
+      }
       scene.add(clinic);
       renderer.shadowMap.needsUpdate = true;
       needsDraw = true;
@@ -432,17 +510,51 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
 
     let yaw=0,pitch=0,last=0;
     let currentLocation: RoomId | 'corridor' = 'corridor';
-    let drag:{x:number;y:number}|undefined;
-    const moveLook=(dx:number,dy:number)=>{
-      yaw-=dx*.004;pitch=T.MathUtils.clamp(pitch-dy*.004,-1.1,1.1);
+    let drag: {x:number;y:number;travel:number} | undefined;
+    const ray = new T.Raycaster();
+    const cursor = new T.Vector2();
+    const screens = [...monitorScreens.keys()];
+    const monitorAt = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      cursor.set((event.clientX-rect.left)/rect.width*2-1, 1-(event.clientY-rect.top)/rect.height*2);
+      camera.updateMatrixWorld();
+      ray.setFromCamera(cursor,camera);
+      const hit = ray.intersectObjects(screens,false)[0];
+      const id = hit && monitorScreens.get(hit.object as T.Mesh);
+      return hit && id === currentLocation && hit.distance <= operatingRange ? id : undefined;
     };
-    const pointerDown=(e:PointerEvent)=>{ canvas.focus(); drag={x:e.clientX,y:e.clientY}; canvas.setPointerCapture(e.pointerId); };
-    const pointerMove=(e:PointerEvent)=>{if(drag){moveLook(e.clientX-drag.x,e.clientY-drag.y);drag={x:e.clientX,y:e.clientY};}};
-    const pointerEnd=()=>{drag=undefined;};
+    const pointerDown = (event: PointerEvent) => {
+      if (wasToolOpen.current || event.button !== 0) return;
+      canvas.focus();
+      drag = {x:event.clientX,y:event.clientY,travel:0};
+      canvas.setPointerCapture(event.pointerId);
+    };
+    const pointerMove = (event: PointerEvent) => {
+      if (drag) {
+        const dx = event.clientX-drag.x, dy = event.clientY-drag.y;
+        drag.travel += Math.hypot(dx,dy);
+        if (drag.travel >= 5) {
+          yaw -= dx*.004;
+          pitch = T.MathUtils.clamp(pitch-dy*.004,-1.1,1.1);
+        }
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+      } else {
+        canvas.style.cursor = monitorAt(event) ? 'pointer' : 'grab';
+      }
+    };
+    const pointerEnd = (event: PointerEvent) => {
+      if (drag && drag.travel < 5) {
+        const id = monitorAt(event);
+        if (id) activate.current(id);
+      }
+      drag = undefined;
+    };
+    const cancelDrag = () => { drag = undefined; };
     const activeKeys=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e'];
     const keyDown=(event:KeyboardEvent)=>{
       const key=event.key.toLowerCase();
-      if(!activeKeys.includes(key))return;
+      if(wasToolOpen.current || !activeKeys.includes(key))return;
       event.preventDefault();keys.current.add(key);
       if(key==='e'&&!event.repeat&&nearby.current)activate.current(nearby.current.id);
     };
@@ -452,20 +564,23 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
     canvas.addEventListener('keydown',keyDown);canvas.addEventListener('keyup',keyUp);
     canvas.addEventListener('blur',clear);window.addEventListener('blur',clear);
     canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);
-    canvas.addEventListener('pointerup',pointerEnd);canvas.addEventListener('pointercancel',pointerEnd);
+    canvas.addEventListener('pointerup',pointerEnd);canvas.addEventListener('pointercancel',cancelDrag);
     canvas.addEventListener('webglcontextlost',lost);
     let needsDraw=true;
     const resize=new ResizeObserver(()=>{
       camera.aspect=host.clientWidth/Math.max(1,host.clientHeight);
+      terminalCamera.aspect=camera.aspect;
+      terminalCamera.updateProjectionMatrix();
       camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);needsDraw=true;
     });
     resize.observe(host);
     const canMove=(x:number,z:number)=>!walls.some(w=>Math.abs(x-w.x)<w.w/2+.26 && Math.abs(z-w.z)<w.d/2+.26);
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let markerX = NaN, markerZ = NaN, markerYaw = NaN, previousPitch = NaN;
+    let previousMonitor: RoomId | undefined;
     renderer.setAnimationLoop((time)=>{
       const dt=Math.min(.08,(time-(last||time))/1000);last=time;
-      const has=(key:string)=>Number(keys.current.has(key));
+      const has=(key:string)=>Number(!wasToolOpen.current && keys.current.has(key));
       yaw+=(has('arrowleft')-has('arrowright'))*dt*1.65;
       pitch=T.MathUtils.clamp(pitch+(has('arrowup')-has('arrowdown'))*dt*1.3,-1.1,1.1);
       camera.rotation.set(pitch,yaw,0);
@@ -489,7 +604,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
         ? stations.find(item => Math.sign(item.x) === Math.sign(p.x) && Math.sign(item.z) === Math.sign(p.z))?.id ?? 'corridor'
         : 'corridor';
       if(region !== currentLocation){ currentLocation=region;setLocation(region); }
-      const station=stations.find(s=>Math.hypot(s.x-p.x,s.z-p.z)<1.65);
+      const station=stations.find(s=>s.id===region && Math.hypot(s.x-p.x,s.z-p.z)<operatingRange-.13);
       const next=clinicRooms.find(r=>r.id===station?.id);
       if(next!==nearby.current){nearby.current=next;setTarget(next);}
       if (pitch!==previousPitch) { previousPitch=pitch; needsDraw=true; }
@@ -518,7 +633,17 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
         face.rotation.y=T.MathUtils.lerp(face.rotation.y,headTurn,Math.min(1,dt*3));
         needsDraw=true;
       }
-      if (needsDraw) { renderer.render(scene,camera); needsDraw=false; }
+      const openStation = wasToolOpen.current && stations.find(item => item.id === activeRoom.current);
+      const monitor = openStation ? openStation.id : undefined;
+      if (monitor !== previousMonitor) {
+        needsDraw = true;
+        previousMonitor = monitor;
+        if (openStation) {
+          terminalCamera.position.set(openStation.x,openStation.base+.34,openStation.z+openStation.front*.88);
+          terminalCamera.lookAt(openStation.x,openStation.base+.33,openStation.z);
+        }
+      }
+      if (needsDraw) { renderer.render(scene,openStation ? terminalCamera : camera); needsDraw=false; }
     });
     return ()=>{
       disposed=true;
@@ -541,8 +666,8 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
 
   const locationName = location === 'corridor' ? 'Corridor' : clinicRooms.find(room => room.id === location)?.name;
   return <section ref={shell} className={'walk-clinic' + (expanded ? ' walk-expanded' : '')} aria-label="Walkable clinic">
-    <header className="walk-header"><div><h2>{locationName} <span className="walk-patient-title">· {patient}</span></h2><p>{failed ? 'Choose a clinical station below.' : 'WASD to walk · Drag to look · E at a station'}</p></div>
-      <div className="walk-header-actions"><button type="button" className="walk-fullscreen" onClick={onChart}>Patient chart</button>
+    <header className="walk-header"><div><h2>{locationName} <span className="walk-patient-title">· {patient}</span></h2><p>{failed ? 'Choose a clinical station below.' : 'WASD to walk · Drag to look · Click a monitor or press E nearby'}</p></div>
+      <div className="walk-header-actions">
       {!failed && <button type="button" className="walk-fullscreen" onClick={() => void toggleFullscreen()}>
         {fullScreen || expanded ? 'Exit fullscreen' : 'Fullscreen'}
       </button>}</div>
@@ -555,7 +680,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
     {failed ? <div className="simulation-fallback"><p role="status">The 3D view is unavailable on this device.</p>
       {clinicRooms.map(room=><button className="walk-fullscreen" key={room.id} onClick={()=>activate.current(room.id)}>{room.name}</button>)}
     </div> : <>
-      <div className="walk-screen"><div className="walk-viewport" ref={viewport}/><div className="walk-reticle" aria-hidden="true">+</div>
+      <div className="walk-screen" inert={toolOpen}><div className="walk-viewport" ref={viewport}/><div className="walk-reticle" aria-hidden="true">+</div>
         <div className="walk-minimap" role="img" aria-label={'Clinic minimap. Current location: '+locationName}>
           <div className="walk-minimap-plan" aria-hidden="true">
             <span className={location==='lab'?'here':''} title="Diagnostics Lab">Lab</span>
@@ -566,19 +691,36 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
           </div>
           <span className="walk-minimap-player" ref={playerMarker} aria-hidden="true"/>
         </div>
-        <div className="walk-prompt" aria-live="polite">{target ? target.name + ' · E to interact' : 'Walk through a doorway to reach a station.'}</div>
+        <div className="walk-prompt" aria-live="polite">{target ? target.name + ' · Click monitor or press E' : 'Walk into a room and approach a monitor.'}</div>
       </div>
     </>}
-    {toolOpen && <aside className="simulation-dock" aria-label="Clinical station">
-      <div className="simulation-dock-bar"><span>Clinical station</span><button type="button" onClick={returnToFloor}>{failed ? 'Close station' : 'Back to walking'}</button></div>
-      {children}
-    </aside>}
+    {toolOpen && <div className="terminal-view">
+      <div className="clinical-terminal" ref={terminalRef} tabIndex={-1} role="dialog"
+        aria-label="Clinical terminal" onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            returnToFloor();
+          }
+        }}>
+        <header className="clinical-terminal-bar">
+          <span>{activeMonitor?.name ?? 'Clinic'} <small>· Terminal</small></span>
+          <div>
+            <button type="button" onClick={() => {
+              if (chartOpen && activeMonitor) activate.current(activeMonitor.id);
+              else onChart();
+            }}>{chartOpen ? 'Station tools' : 'Patient chart'}</button>
+            <button type="button" onClick={returnToFloor}>{failed ? 'Close terminal' : 'Leave monitor'}</button>
+          </div>
+        </header>
+        {children}
+      </div>
+    </div>}
     </div>
     {!failed && <div className="walk-controls" aria-label="Movement controls" hidden={toolOpen}>
         <button type="button" {...hold('w')}>Forward</button><button type="button" {...hold('s')}>Back</button>
         <button type="button" {...hold('a')}>Step left</button><button type="button" {...hold('d')}>Step right</button>
         <button type="button" {...hold('arrowleft')}>Turn left</button><button type="button" {...hold('arrowright')}>Turn right</button>
-        <button type="button" className="primary" disabled={!target} onClick={()=>target&&activate.current(target.id)}>{target?.task ?? 'Approach a station'}</button>
+        <button type="button" className="primary" disabled={!target} onClick={()=>target&&activate.current(target.id)}>{target ? 'Use monitor' : 'Approach a monitor'}</button>
       </div>}
   </section>;
 }

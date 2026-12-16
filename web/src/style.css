@@ -182,9 +182,6 @@
 .simulation-checklist li.done{color:#b7efde;border-color:#488674;background:#244b48}
 .simulation-stage{display:flex;min-width:0;position:relative}
 .simulation-stage .walk-screen{flex:1;min-width:0}
-.simulation-dock{width:clamp(330px,42%,480px);flex:none;background:#f5fafb;color:var(--ink);height:clamp(270px,54vh,540px);display:flex;flex-direction:column;min-width:0}
-.simulation-dock-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e5f1ee;border-bottom:1px solid var(--line);padding:5px 12px;min-height:43px;color:#234b4c;font-size:.83rem;font-weight:650}
-.simulation-dock-bar button{padding:6px 9px;border-radius:5px;background:#fff;font-size:.79rem;min-height:32px}
 .simulation-tool-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .simulation-workstation{display:block;margin:0}
 .simulation-workstation>.panel{display:none;border:0;border-radius:0;box-shadow:none}
@@ -207,11 +204,7 @@
 .assessment-evidence{padding:8px 10px;background:#e8f4f0;border-radius:6px;margin-bottom:12px;font-size:.86rem}
 .assessment-evidence summary{cursor:pointer;font-weight:650;margin-bottom:4px}
 .walk-clinic:fullscreen .simulation-stage,.walk-clinic.walk-expanded .simulation-stage{flex:1;min-height:0}
-.walk-clinic:fullscreen .simulation-dock,.walk-clinic.walk-expanded .simulation-dock{height:100%}
 @media(max-width:740px){
-  .simulation-stage.has-tool .walk-screen{flex:none;width:100%;height:100%}
-  .simulation-stage.has-tool .simulation-dock{position:absolute;z-index:2;right:0;bottom:0;width:100%;height:85%;max-height:440px}
-  .walk-clinic:fullscreen .simulation-stage.has-tool .simulation-dock,.walk-clinic.walk-expanded .simulation-stage.has-tool .simulation-dock{height:77%;max-height:none}
   .walk-header-actions .walk-fullscreen{min-height:33px;padding:5px 8px;font-size:.75rem}
   .walk-patient-title{display:none}
 }
@@ -219,9 +212,4 @@
 @media (max-width: 740px) {
   .clinic-redesign .walk-header { flex-wrap: wrap; align-items: flex-start; }
   .simulation-stage.is-fallback { flex-direction: column; }
-  .simulation-stage.is-fallback.has-tool .simulation-dock {
-    position: static;
-    height: clamp(320px, 60dvh, 540px);
-    max-height: none;
-  }
 }
