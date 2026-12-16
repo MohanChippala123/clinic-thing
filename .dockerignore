@@ -1,0 +1,12 @@
+data
+web/node_modules
+web/dist
+.git
+__pycache__
+.env
+
+.env.*
+public
+.railway
+.vercel
+**/__pycache__

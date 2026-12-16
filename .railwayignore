@@ -1,0 +1,10 @@
+.env
+.env.*
+.railway
+.vercel
+data/
+public/
+web/dist/
+web/node_modules/
+**/__pycache__/
+.pytest_cache/

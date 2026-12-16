@@ -1,0 +1,10 @@
+node_modules/
+web/dist/
+web/tsconfig.tsbuildinfo
+data/
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.vercel
+.env*

@@ -1,0 +1,88 @@
+from typing import Literal, Any
+from pydantic import BaseModel, Field, ConfigDict
+class StrictModel(BaseModel):
+ model_config=ConfigDict(extra='forbid')
+class CreateEncounter(StrictModel):
+ caseId: str
+ mode: Literal['practice']='practice'
+class Chat(StrictModel):
+ message: str=Field(min_length=1,max_length=2000)
+ clientMessageId: str=Field(min_length=1,max_length=100)
+class Action(StrictModel):
+ type: Literal['test','examination']
+ actionId: str
+ idempotencyKey: str=Field(min_length=1,max_length=100)
+ expectedRevision: int
+class Submit(StrictModel):
+ diagnosisId: str
+ rationale: str=Field(min_length=1,max_length=2000)
+ planIds: list[str]=Field(min_length=1,max_length=10)
+ idempotencyKey: str=Field(min_length=1,max_length=100)
+ expectedRevision: int
+class Event(BaseModel):
+ id: str
+ encounterId: str
+ sequence: int
+ timestamp: str
+ type: str
+ actor: str
+ payload: dict[str,Any]
+ sourceEventIds: list[str]=[]
+class Evidence(StrictModel):
+ eventId: str
+ exactQuote: str|None=None
+ evidenceType: str
+class Criterion(StrictModel):
+ criterionId: str
+ label: str
+ domain: str
+ weight: float
+ verdict: Literal['met','partial','missed','not_observable']
+ evidenceReferences: list[Evidence]
+ explanation: str
+class Evaluation(StrictModel):
+ id: str
+ encounterId: str
+ caseVersion: str
+ rubricVersion: str
+ evaluatorVersion: str
+ provenanceMode: Literal['fixture']
+ providerModel: str
+ generatedAt: str
+ criteria: list[Criterion]
+ coverage: float
+ score: float|None
+ nextSteps: list[str]
+class PublicCase(BaseModel):
+ id: str
+ version: str
+ title: str
+ setting: str
+ difficulty: str
+ estimatedMinutes: int
+ reviewStatus: str
+ learningObjectives: list[str]
+class ActionOption(BaseModel):
+ id: str
+ kind: str
+ label: str
+ available: bool
+class Option(BaseModel):
+ id: str
+ label: str
+class Brief(PublicCase):
+ opening: dict[str,Any]
+ actions: list[ActionOption]
+ diagnoses: list[Option]
+ plans: list[Option]
+class EncounterState(BaseModel):
+ id: str
+ caseId: str
+ caseVersion: str
+ mode: str
+ status: str
+ createdAt: str
+ submittedAt: str|None
+ revision: int
+ events: list[Event]
+ evaluation: Evaluation|None

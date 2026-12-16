@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY);
+INSERT OR IGNORE INTO schema_migrations VALUES (1);
+CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS encounters(id TEXT PRIMARY KEY,owner TEXT NOT NULL REFERENCES sessions(id),state TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS encounters_owner ON encounters(owner);
+CREATE TABLE IF NOT EXISTS commands(encounter TEXT REFERENCES encounters(id) ON DELETE CASCADE,key TEXT,response TEXT NOT NULL,PRIMARY KEY(encounter,key));
