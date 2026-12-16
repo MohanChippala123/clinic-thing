@@ -215,3 +215,13 @@
   .walk-header-actions .walk-fullscreen{min-height:33px;padding:5px 8px;font-size:.75rem}
   .walk-patient-title{display:none}
 }
+
+@media (max-width: 740px) {
+  .clinic-redesign .walk-header { flex-wrap: wrap; align-items: flex-start; }
+  .simulation-stage.is-fallback { flex-direction: column; }
+  .simulation-stage.is-fallback.has-tool .simulation-dock {
+    position: static;
+    height: clamp(320px, 60dvh, 540px);
+    max-height: none;
+  }
+}

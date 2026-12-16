@@ -1,4 +1,5 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const clinicAsset = new URL('./assets/clinic-interior.glb', import.meta.url).href;
 const roomAsset = new URL('./assets/consultation-room.glb', import.meta.url).href;
 import { detailTexture } from './clinicDetailTextures';
 import { makeSeatedPatient } from './seatedPatient';
@@ -11,7 +12,7 @@ import { clinicRooms, type RoomId } from './roomCatalog';
 type Destination = typeof clinicRooms[number];
 const stations: { id: RoomId; x: number; z: number }[] = [
   {id:'consult',x:-4.9,z:3.1}, {id:'exam',x:4.9,z:3.1},
-  {id:'lab',x:-4.9,z:-3.1}, {id:'plan',x:4.9,z:-3.1},
+  {id:'lab',x:-4.9,z:-2.62}, {id:'plan',x:4.9,z:-2.62},
 ];
 
 export default function WalkableClinic({ patient, onTask, onBack, onChart, toolOpen, progress, children }: {
@@ -104,7 +105,8 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
     const camera=new T.PerspectiveCamera(64,1,.07,55);
     camera.rotation.order='YXZ';
     camera.position.set(0,1.62,7);
-    scene.add(new T.HemisphereLight(0xf3f8ff,0xb4a494,1.55));
+    const ambient = new T.HemisphereLight(0xf3f8ff,0xb4a494,1.55);
+    scene.add(ambient);
     const light=new T.DirectionalLight(0xfff1d8,2.1);
     light.position.set(4, 7, 4);
     light.castShadow = true;
@@ -160,7 +162,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
     const wall=(x:number,z:number,w:number,d:number,c=white)=>{
       box(x,1.5,z,w,3,d,c);walls.push({x,z,w,d});
     };
-    const label=(text:string,x:number,y:number,z:number,rotation=0)=>{
+    const label=(text:string,x:number,y:number,z:number,rotation=0,keepWithBlender=true)=>{
       const surface=document.createElement('canvas');surface.width=768;surface.height=128;
       const ctx=surface.getContext('2d');
       if(!ctx) return;
@@ -169,7 +171,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       ctx.fillText(text,384,65,729);
       const texture=new T.CanvasTexture(surface);texture.colorSpace=T.SRGBColorSpace;textures.push(texture);
       const mesh=new T.Mesh(new T.PlaneGeometry(2.45,.41),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));
-      mesh.position.set(x,y,z);mesh.rotation.y=rotation;scene.add(mesh);
+      mesh.position.set(x,y,z);mesh.rotation.y=rotation;scene.add(mesh);if(keepWithBlender)runtimeObjects.add(mesh);
     };
     const bench=(x:number,z:number,w:number,d:number,h:number,c:number)=>{
       const top=padded(x,h,z,w,.13,d,c);
@@ -178,6 +180,8 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       walls.push({x,z,w,d});
     };
 
+    const runtimeObjects = new Set<T.Object3D>();
+    const beforeArchitecture = new Set(scene.children);
     surface(0,-.006,0,15.15,16.2,'tile');
     surface(0,3.02,0,15.15,16.2,'ceiling',true);
     const fixture=(x:number,z:number,w:number,d:number)=>{
@@ -229,6 +233,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       }
       walls.push({x,z,w:.42,d:.42});
     };
+    const shellColliderCount = walls.length;
     planter(1.27,-7.48);
     planter(-1.25,7.49);
     box(-1.48,1.38,5.65,.12,.23,.27,0xc4ced0);
@@ -262,8 +267,30 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
     };
 
     let disposed = false;
+    let blenderClinicLoaded = false;
+    let fallbackExam: T.Object3D | undefined;
+    const disposeMeshes = (root: T.Object3D) => {
+      const geometries = new Set<T.BufferGeometry>();
+      const materials = new Set<T.Material>();
+      const maps = new Set<T.Texture>();
+      root.traverse(object => {
+        if (!(object instanceof T.Mesh)) return;
+        geometries.add(object.geometry);
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+          materials.add(material);
+          for (const value of Object.values(material)) if (value instanceof T.Texture) maps.add(value);
+        }
+      });
+      geometries.forEach(geometry => geometry.dispose());
+      maps.forEach(map => {
+        if (!textures.includes(map)) map.dispose();
+      });
+      materials.forEach(material => material.dispose());
+    };
+    let importedPatient: T.Mesh | undefined;
     let seatedPatient: ReturnType<typeof makeSeatedPatient> | undefined;
-    stations.forEach(({id,x,z},i)=>{
+    stations.forEach(({id,x,z:stationZ},i)=>{
+      const z = Math.sign(stationZ)*3.1;
       const room=clinicRooms.find(item=>item.id===id)!;
       const sign=Math.sign(x);
       surface(sign*4.6,.008,z,5.7,5.92,'vinyl');
@@ -274,9 +301,9 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       for(let slat=0;slat<6;slat++)box(panelX-sign*.046,1.38+slat*.135,z+1.58,.024,.025,1.6,0xc1c9c9);
 
       box(sign*7.39,1.5,z,.08,2.95,5.65,palette[i]);
-      label(room.name,sign*1.53,2.8,z,-sign*Math.PI/2);
-      label(room.name,sign*7.31,2.38,z,-sign*Math.PI/2);
-      const marker=box(x,.024,z,.68,.032,.68,0xe2c579);marker.rotation.y=Math.PI/4;
+      label(room.name,sign*1.46,2.8,z,-sign*Math.PI/2);
+      label(room.name,sign*7.31,2.38,z,-sign*Math.PI/2,false);
+      const marker=box(x,.024,stationZ,.68,.032,.68,0xe2c579);marker.rotation.y=Math.PI/4;runtimeObjects.add(marker);
       const roomLight = new T.PointLight(id==='consult'||id==='plan'?0xffebd1:0xe4f6ff,16,7,2);
       roomLight.position.set(sign*4.3,2.79,z-.45);
       scene.add(roomLight);
@@ -290,7 +317,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
         seatedPatient = makeSeatedPatient();
         seatedPatient.figure.position.set(px,0,pz);
         seatedPatient.figure.rotation.y=seat;
-        scene.add(seatedPatient.figure);
+        scene.add(seatedPatient.figure);runtimeObjects.add(seatedPatient.figure);
         const readingLamp = new T.PointLight(0xffdeb0,13,4,2);
         readingLamp.position.set(-5.1,2.1,pz+1);
         scene.add(readingLamp);
@@ -299,7 +326,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
           const curtain=oval(-7.12,1.65,z+1.01+fold*.11,.075,1.07,.085,fold%2 ? 0xa5ad98 : 0x929d87);
           curtain.castShadow=false;
         }
-        label(patient,px,2.09,pz-.13);
+
         bench(-5.0,z+1.58,1.2,.73,.71,wood);
         box(-5.03,.799,z+1.52,.42,.025,.29,0xeceae3);
         box(-4.9,.818,z+1.52,.012,.012,.2,dark);
@@ -316,6 +343,8 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
           gltf.scene.position.set(4.58,0,z);
           gltf.scene.scale.setScalar(.8);
           gltf.scene.traverse(item => { if (item instanceof T.Mesh) { item.castShadow=true;item.receiveShadow=true; } });
+          if (blenderClinicLoaded) { disposeMeshes(gltf.scene); return; }
+          fallbackExam = gltf.scene;
           scene.add(gltf.scene);
           renderer.shadowMap.needsUpdate=true;
           needsDraw=true;
@@ -340,6 +369,66 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
         else for(let paper=0;paper<3;paper++)box(5.45,.98+paper*.034,z-.36,.46,.026,.42,paper%2?white:0xc8a365);
       }
     });
+
+    const originalArchitecture = scene.children.filter(object =>
+      !beforeArchitecture.has(object) && !runtimeObjects.has(object) && !(object instanceof T.Light));
+    new GLTFLoader().load(clinicAsset, ({scene: clinic}) => {
+      if (disposed) { disposeMeshes(clinic); return; }
+      blenderClinicLoaded = true;
+      for (const object of originalArchitecture) object.visible = false;
+      renderer.toneMappingExposure = 1.04;
+      ambient.intensity = 1.03;
+      light.intensity = .56;
+      light.castShadow = false;
+      if (fallbackExam) fallbackExam.visible = false;
+      clinic.scale.z = -1;
+      clinic.updateMatrixWorld(true);
+
+      // Runtime contact shadows add depth without an extra shadow map for
+      // every fixture. The room shell and floor finishes come from the GLB.
+      const contactCanvas = document.createElement('canvas');
+      contactCanvas.width = contactCanvas.height = 128;
+      const context = contactCanvas.getContext('2d');
+      const contact = context ? new T.CanvasTexture(contactCanvas) : null;
+      if (context && contact) {
+        const gradient = context.createRadialGradient(64,64,3,64,64,64);
+        gradient.addColorStop(0,'rgba(31,35,34,.42)');
+        gradient.addColorStop(.55,'rgba(31,35,34,.22)');
+        gradient.addColorStop(1,'rgba(31,35,34,0)');
+        context.fillStyle = gradient;
+        context.fillRect(0,0,128,128);
+        textures.push(contact);
+      }
+      const contactMaterial = contact && new T.MeshBasicMaterial({
+        map:contact, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1,
+      });
+      const furniture = /^(Worktop|Cabinet[ _]carcass|Exam[ _]bed[ _]base|Stool[ _]seat|Exam[ _]lamp[ _]base)/;
+      walls.splice(shellColliderCount);
+      clinic.traverse(object => {
+        if (object.userData.clinicPatient) {
+          object.traverse(part => {
+            if (part instanceof T.Mesh && part.morphTargetInfluences) importedPatient = part;
+          });
+        }
+        if (object.userData.clinicCollider || furniture.test(object.name)) {
+          const bounds = new T.Box3().setFromObject(object);
+          const center = bounds.getCenter(new T.Vector3());
+          const extent = bounds.getSize(new T.Vector3());
+          walls.push({x:center.x,z:center.z,w:extent.x,d:extent.z});
+          if (contactMaterial) {
+            const shadow = new T.Mesh(new T.PlaneGeometry(extent.x+.36,extent.z+.36),contactMaterial);
+            shadow.rotation.x = -Math.PI / 2;
+            shadow.position.set(center.x,Math.abs(center.x)<1.57?.018:.003,center.z);
+            scene.add(shadow);
+          }
+        }
+      });
+      // Retain the lightweight avatar if a future asset is missing the morphs.
+      if (seatedPatient) seatedPatient.figure.visible = !importedPatient;
+      scene.add(clinic);
+      renderer.shadowMap.needsUpdate = true;
+      needsDraw = true;
+    }, undefined, error => console.warn('Blender clinic unavailable; using built-in clinic.', error));
 
     let yaw=0,pitch=0,last=0;
     let currentLocation: RoomId | 'corridor' = 'corridor';
@@ -404,12 +493,28 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       const next=clinicRooms.find(r=>r.id===station?.id);
       if(next!==nearby.current){nearby.current=next;setTarget(next);}
       if (pitch!==previousPitch) { previousPitch=pitch; needsDraw=true; }
-      if (seatedPatient && region==='consult' && !reduceMotion.matches) {
-        const {figure, torso, face} = seatedPatient;
+      if (importedPatient && region==='consult') {
+        const weights = importedPatient.morphTargetInfluences!;
+        const names = importedPatient.morphTargetDictionary!;
+        if (reduceMotion.matches) {
+          if (weights.some(Boolean)) { weights.fill(0); needsDraw = true; }
+        } else {
+          const turn = T.MathUtils.clamp(Math.atan2(p.z - 2.5, p.x + 5.84) * 2.6, -1, 1);
+          const blend = Math.min(1, dt * 2.8);
+          weights[names.Breath] = (1 + Math.sin(time * .0019)) / 2;
+          weights[names['Look left']] = T.MathUtils.lerp(weights[names['Look left']], Math.max(0, turn), blend);
+          weights[names['Look right']] = T.MathUtils.lerp(weights[names['Look right']], Math.max(0, -turn), blend);
+          needsDraw = true;
+        }
+      } else if (seatedPatient && region==='consult' && !reduceMotion.matches) {
+        const {figure, torso, face, eyes} = seatedPatient;
+        const blinkTime = (time / 1000) % 5.3;
+        const openness = blinkTime < .15 ? .12 + .88 * Math.abs(blinkTime - .075) / .075 : 1;
+        eyes.forEach(eye => { eye.scale.y = openness; });
         torso.scale.y=1+Math.sin(time*.0024)*.012;
-        face.position.y=1.57+Math.sin(time*.0024)*.005;
+        face.position.y=1.48+Math.sin(time*.0024)*.005;
         const direction=Math.atan2(p.x-figure.position.x,p.z-figure.position.z)-figure.rotation.y;
-        const headTurn=T.MathUtils.clamp(Math.atan2(Math.sin(direction),Math.cos(direction)),-.42,.42);
+        const headTurn=T.MathUtils.clamp(Math.atan2(Math.sin(direction),Math.cos(direction)),-.31,.31);
         face.rotation.y=T.MathUtils.lerp(face.rotation.y,headTurn,Math.min(1,dt*3));
         needsDraw=true;
       }
@@ -419,7 +524,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       disposed=true;
       renderer.setAnimationLoop(null);resize.disconnect();window.removeEventListener('blur',clear);
       canvas.removeEventListener('webglcontextlost',lost);clear();nearby.current=undefined;
-      scene.traverse(obj=>{if(obj instanceof T.Mesh){obj.geometry.dispose();obj.material.dispose();}});
+      disposeMeshes(scene);
       textures.forEach(texture=>texture.dispose());renderer.dispose();renderer.forceContextLoss();canvas.remove();
     };
   },[patient,failed]);
@@ -436,7 +541,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
 
   const locationName = location === 'corridor' ? 'Corridor' : clinicRooms.find(room => room.id === location)?.name;
   return <section ref={shell} className={'walk-clinic' + (expanded ? ' walk-expanded' : '')} aria-label="Walkable clinic">
-    <header className="walk-header"><div><h2>{locationName} <span className="walk-patient-title">· {patient}</span></h2><p>WASD to walk · Drag to look · E at a station</p></div>
+    <header className="walk-header"><div><h2>{locationName} <span className="walk-patient-title">· {patient}</span></h2><p>{failed ? 'Choose a clinical station below.' : 'WASD to walk · Drag to look · E at a station'}</p></div>
       <div className="walk-header-actions"><button type="button" className="walk-fullscreen" onClick={onChart}>Patient chart</button>
       {!failed && <button type="button" className="walk-fullscreen" onClick={() => void toggleFullscreen()}>
         {fullScreen || expanded ? 'Exit fullscreen' : 'Fullscreen'}
@@ -446,7 +551,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, toolO
       {([['interview','Interview'],['exam','Examination'],['tests','Tests'],['plan','Assessment']] as const).map(([id,label])=>
         <li key={id} className={progress[id]?'done':''}><span aria-hidden="true">{progress[id]?'✓':'○'}</span> {label}<span className="sr-only">{progress[id]?' recorded':' not recorded'}</span></li>)}
     </ul>
-    <div className={'simulation-stage'+(toolOpen?' has-tool':'')}>
+    <div className={'simulation-stage'+(toolOpen?' has-tool':'')+(failed?' is-fallback':'')}>
     {failed ? <div className="simulation-fallback"><p role="status">The 3D view is unavailable on this device.</p>
       {clinicRooms.map(room=><button className="walk-fullscreen" key={room.id} onClick={()=>activate.current(room.id)}>{room.name}</button>)}
     </div> : <>

@@ -8,11 +8,7 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 address = 'http://127.0.0.1:8081'
-model = subprocess.Popen([
-    '/opt/llama/llama-server', '-m', '/opt/models/patient.gguf', '-c', '2048',
-    '-t', '2', '--parallel', '1', '--host', '127.0.0.1', '--port', '8081',
-    '--no-webui', '--no-slots', '--log-disable', '--alias', 'clinicforge-patient-router',
-])
+model = None
 app = None
 
 def stop(signum, frame):
@@ -21,18 +17,25 @@ def stop(signum, frame):
 signal.signal(signal.SIGTERM, stop)
 signal.signal(signal.SIGINT, stop)
 try:
-    for _ in range(100):
-        if model.poll() is not None:
-            raise RuntimeError('Local patient model stopped before startup.')
-        try:
-            with urlopen(address + '/health', timeout=1) as response:
-                if response.status == 200:
-                    break
-        except (URLError, TimeoutError):
-            time.sleep(.5)
-    else:
-        raise RuntimeError('Local patient model did not become ready.')
-    environment = os.environ | {'CLINICFORGE_LOCAL_MODEL_URL': address}
+    environment = os.environ.copy()
+    if not environment.get('GROQ_API_KEY') and environment.get('CLINICFORGE_ENABLE_MODEL_ROUTER') == '1':
+        model = subprocess.Popen([
+            '/opt/llama/llama-server', '-m', '/opt/models/patient.gguf', '-c', '2048',
+            '-t', '2', '--parallel', '1', '--host', '127.0.0.1', '--port', '8081',
+            '--no-webui', '--no-slots', '--log-disable', '--alias', 'clinicforge-patient-router',
+        ])
+        for _ in range(100):
+            if model.poll() is not None:
+                raise RuntimeError('Local patient model stopped before startup.')
+            try:
+                with urlopen(address + '/health', timeout=1) as response:
+                    if response.status == 200:
+                        break
+            except (URLError, TimeoutError):
+                time.sleep(.5)
+        else:
+            raise RuntimeError('Local patient model did not become ready.')
+        environment['CLINICFORGE_LOCAL_MODEL_URL'] = address
     app = subprocess.Popen([
         sys.executable, '-m', 'uvicorn', 'railway_app:app', '--host', '0.0.0.0',
         '--port', os.getenv('PORT', '8000'),

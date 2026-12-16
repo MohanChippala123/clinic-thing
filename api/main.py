@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from .content import CASE,validate_content
 from .models import CreateEncounter,Chat,Action,Submit,PublicCase,Brief,EncounterState
 from .providers import FixtureEvaluator
-from .patient_model import patient_reply
+from .patient_model import GROQ_MODEL, model_url, patient_reply
 from .database import connect_database
 from . import accounts
 DB=os.getenv('DATABASE_PATH','data/clinicforge.sqlite3')
@@ -130,7 +130,12 @@ def card():return {k:CASE[k] for k in PublicCase.model_fields}
 @app.get('/health')
 def health():return {'status':'ok'}
 @app.get('/capabilities')
-def capabilities():return {'mode':'fixture','text':True,'voice':False,'liveInference':False,'notice':'Demo mode: deterministic patient responses and draft simulation feedback.'}
+def capabilities():
+ model_enabled = bool(model_url())
+ model = GROQ_MODEL if os.getenv('GROQ_API_KEY') else 'Qwen2.5-0.5B-Instruct'
+ notice = (f'{model} identifies question topics. Alex’s answers and feedback use authored case facts.'
+           if model_enabled else 'Demo mode: deterministic patient responses and draft simulation feedback.')
+ return {'mode':'fixture','text':True,'voice':False,'liveInference':model_enabled,'notice':notice}
 @app.get('/cases',response_model=list[PublicCase])
 def cases():return [card()]
 @app.get('/cases/{case_id}/brief',response_model=Brief)

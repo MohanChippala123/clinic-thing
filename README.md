@@ -24,7 +24,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://127.0.0.1:5174`. Use that exact host; the default origin allowlist matches it. Vite proxies `/api` to the API on port 8001. No provider credentials or external services are required at runtime. Package installation needs network access.
+Open `http://127.0.0.1:5174`. Use that exact host; the default origin allowlist matches it. Vite proxies `/api` to the API on port 8001. The authored interview runs locally without a provider key. Package installation needs network access.
 
 If your Linux Python lacks venv support, install your distribution's Python venv package or create an environment using the official PyPA virtualenv tool. The implementation session used an environment under the task's `work/venv`; this is not part of the deliverable.
 
@@ -82,12 +82,12 @@ Interactive API documentation is at `http://127.0.0.1:8001/docs` while running. 
 
 ## Scope and limitations
 
-This implements the first typed fixture vertical slice from the supplied build packet. Live model inference, evaluator repair/retry jobs, LiveKit voice and worker, speech interruption handling, two additional cases, study mode, comparison views, reviewed clinical sources in feedback, and production hardening are outstanding. The SSE response currently transports a finalized canonical state in one event, rather than streaming generated tokens. Tests are instant by policy; there is no delayed physiology or emergency-room simulation.
+This implements the first typed fixture vertical slice from the supplied build packet. Evaluator repair/retry jobs, LiveKit voice and worker, speech interruption handling, two additional cases, study mode, comparison views, reviewed clinical sources in feedback, and production hardening are outstanding. The SSE response currently transports a finalized canonical state in one event, rather than streaming generated tokens. Tests are instant by policy; there is no delayed physiology or emergency-room simulation.
 
-`PatientModel` and `EvaluatorModel` interfaces separate future provider integration from simulation authority. No paid provider was contacted or tested. The unavailable voice endpoint returns an actionable 503 and never claims a live connection. No raw audio is captured.
+Set `GROQ_API_KEY` in the server environment to enable GPT-OSS 120B for interpreting free-form interview questions. ClinicForge sends Groq the current question, fictional scenario facts, and previous topic labels if available, then uses the returned topics to assemble authored replies. Exam results, diagnosis, evaluation, and scoring stay with ClinicForge. Groq free-plan limits are shared across learners, and the interview shows a clear message when the provider rejects a request or the limit is reached. Leave the variable unset for offline authored dialogue. The unavailable voice endpoint returns an actionable 503 and never claims a live connection. No raw audio is captured.
 
 The product category was inspired by Medkit research in the supplied packet. No Medkit source code, prompts, cases, branding, media, or assets were copied. There is no affiliation or endorsement. See [ASSET-LICENSES.md](ASSET-LICENSES.md) and [SOURCES.md](SOURCES.md).
 
 ## Vercel hosting
 
-A same-origin FastAPI/Vite deployment configuration and durable PostgreSQL adapter are included. Vercel refuses to use local SQLite. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for setup; [HANDOFF.md](HANDOFF.md) records the actual deployment and verification status. Fixture mode still requires no AI-provider keys.
+A same-origin FastAPI/Vite deployment configuration and durable PostgreSQL adapter are included. Vercel refuses to use local SQLite. Follow [DEPLOYMENT.md](DEPLOYMENT.md) for setup; [HANDOFF.md](HANDOFF.md) records the actual deployment and verification status. An AI provider key remains optional.
