@@ -266,9 +266,9 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, chart
       box(1.48,1.65,z,.085,.46,.64,0xdde5e3);
       box(1.42,1.65,z,.025,.38,.54,0x5c7a7d);
     }
-    const cabinet=(x:number,z:number,w:number,d:number,front:1|-1)=>{
+    const cabinet=(x:number,z:number,w:number,d:number,front:1|-1,top=.9975)=>{
       box(x,.49,z,w,.87,d,0xd0d9d4);
-      applySurface(box(x,.965,z,w+.04,.065,d+.035,wood),'oak');
+      applySurface(box(x,top-.0325,z,w+.04,.065,d+.035,wood),'oak');
       const frontZ=z+front*(d/2+.014);
       for(const dx of [-w*.25,w*.25]){
         box(x+dx,.49,frontZ,w*.47,.76,.024,0xe2e8e4);
@@ -306,7 +306,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, chart
     };
     let importedPatient: T.Mesh | undefined;
     let seatedPatient: ReturnType<typeof makeSeatedPatient> | undefined;
-    stations.forEach(({id,x,z:stationZ},i)=>{
+    stations.forEach(({id,x,z:stationZ,base,front},i)=>{
       const z = Math.sign(stationZ)*3.1;
       const room=clinicRooms.find(item=>item.id===id)!;
       const sign=Math.sign(x);
@@ -343,14 +343,13 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, chart
           curtain.castShadow=false;
         }
 
-        bench(-5.0,z+1.58,1.2,.73,.71,wood);
-        box(-5.03,.799,z+1.52,.42,.025,.29,0xeceae3);
-        box(-4.9,.818,z+1.52,.012,.012,.2,dark);
+        bench(x,stationZ,1.55,.88,base-.065,wood);
+        applySurface(box(x-.51,base+.009,stationZ-.22,.31,.018,.24,white),'document');
         cabinet(-6.55,z-1.84,1.08,.57,1);
         bottle(-6.8,1,z-1.83,0xa5c6bf);
-        applySurface(box(-5.03,.817,z+1.52,.37,.012,.25,white),'document');
 
       } else if(id==='exam'){
+        cabinet(x,stationZ,1.02,.56,front,base);
         new GLTFLoader().load(roomAsset, gltf => {
           if (disposed) {
             gltf.scene.traverse(item => { if (item instanceof T.Mesh) item.geometry.dispose(); });
@@ -366,23 +365,27 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, chart
           needsDraw=true;
         }, undefined, () => console.warn('Blender room furnishings unavailable.'));
       } else {
-        bench(sign*5.97,z-.7,1.99,1.03,.89,id==='lab'?white:wood);
-        box(sign*6.3,1.22,z-.73,.72,.53,.4,dark);
-        applySurface(box(sign*6.3,1.24,z-.516,.57,.35,.02,0x80afad),id==='lab'?'monitor':'document');
+        bench(x,stationZ,2.14,.89,base-.065,id==='lab'?white:wood);
         cabinet(sign*6.45,z-2.18,1.35,.6,1);
+        const keyboard=padded(x,base+.015,stationZ+front*.29,.47,.03,.17,0x34434b);
+        keyboard.material.roughness=.77;
         if(id==='lab'){
           bottle(-6.55,1,z-2.12,0xdfcf9d);
-          const analyzer=padded(-6.42,1.14,z-.65,.61,.42,.58,0xe4e8e4);
+          const analyzerX=x-.70;
+          const analyzer=padded(analyzerX,base+.21,stationZ-.05,.56,.42,.38,0xe4e8e4);
           analyzer.material.roughness=.42;
-          box(-6.42,1.19,z-.35,.41,.08,.016,0x51646b);
-          box(-6.42,1.08,z-.35,.28,.024,.019,0x6a8285);
+          box(analyzerX,base+.255,stationZ+.145,.36,.08,.016,0x51646b);
+          box(analyzerX,base+.145,stationZ+.145,.28,.024,.019,0x6a8285);
+          for(let tube=0;tube<5;tube++) {
+            box(x+.44+tube*.11,base+.125,stationZ,.064,.25,.068,tube%2?0x9e657d:0x477d80);
+          }
         } else {
-          applySurface(box(5.53,.978,z-.31,.28,.01,.38,white),'document');
-          const keyboard=padded(6.26,.984,z-.23,.48,.031,.18,0x34434b);
-          keyboard.material.roughness=.77;
+          const paperX=x+.65;
+          for(let sheet=0;sheet<3;sheet++){
+            box(paperX,base+.012+sheet*.019,stationZ+.10,.40,.024,.29,sheet%2?white:0xc8a365);
+          }
+          applySurface(box(paperX,base+.051,stationZ+.10,.378,.004,.27,white),'document');
         }
-        if(id==='lab')for(let tube=0;tube<5;tube++)box(-5.8+tube*.11,1.08,z-.38,.064,.25,.068,tube%2?0x9e657d:0x477d80);
-        else for(let paper=0;paper<3;paper++)box(5.45,.98+paper*.034,z-.36,.46,.026,.42,paper%2?white:0xc8a365);
       }
     });
 
