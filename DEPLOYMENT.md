@@ -23,7 +23,7 @@ to a strong random value. Rotating either variable invalidates existing
 admin sessions. Keep both values server-side. This page does not list
 patient conversations, account details, or saved encounters.
 
-## ClinicForge AI interview deployment
+## PreClinic AI interview deployment
 
 The current walkable AI service is `clinicforge-ai` in the
 `clinicforge-local-ai` Railway project. It has a dedicated persistent SQLite

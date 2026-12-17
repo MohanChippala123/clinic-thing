@@ -74,7 +74,7 @@
   .walk-viewport{height:clamp(265px,50vh,415px)}
 }
 
-/* ClinicForge visual system */
+/* PreClinic visual system */
 .clinic-redesign{--ink:#14283b;--muted:#4d6171;--line:#d7e2e8;--paper:#fff;--teal:#087b6a;--pale:#e5f3ef;background:#eef4f6;color:var(--ink)}
 .clinic-redesign .rail{width:222px;background:#112638;color:#eef8fb;border:0;padding:30px 16px}
 .clinic-redesign .brand{color:white;font-weight:750;padding-left:8px;letter-spacing:-.04em}

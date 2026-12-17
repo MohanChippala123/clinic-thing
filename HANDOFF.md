@@ -1,4 +1,4 @@
-# ClinicForge implementation handoff
+# PreClinic implementation handoff
 
 Prepared December 15, 2026. Project root: `outputs/clinicforge` inside the task workspace.
 

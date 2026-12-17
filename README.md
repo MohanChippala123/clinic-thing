@@ -1,4 +1,4 @@
-# ClinicForge Walkable
+# PreClinic Walkable
 
 Play the walkable clinic at https://clinicforge-production.up.railway.app or run this edition locally. The existing hosted edition is at https://clinicforge-training.vercel.app.
 
@@ -84,7 +84,7 @@ Interactive API documentation is at `http://127.0.0.1:8001/docs` while running. 
 
 This implements the first typed fixture vertical slice from the supplied build packet. Evaluator repair/retry jobs, LiveKit voice and worker, speech interruption handling, two additional cases, study mode, comparison views, reviewed clinical sources in feedback, and production hardening are outstanding. The SSE response currently transports a finalized canonical state in one event, rather than streaming generated tokens. Tests are instant by policy; there is no delayed physiology or emergency-room simulation.
 
-Set `GROQ_API_KEY` in the server environment to enable GPT-OSS 120B for interpreting free-form interview questions. ClinicForge sends Groq the current question, fictional scenario facts, and previous topic labels if available, then uses the returned topics to assemble authored replies. Exam results, diagnosis, evaluation, and scoring stay with ClinicForge. Groq free-plan limits are shared across learners, and the interview shows a clear message when the provider rejects a request or the limit is reached. Leave the variable unset for offline authored dialogue. The unavailable voice endpoint returns an actionable 503 and never claims a live connection. No raw audio is captured.
+Set `GROQ_API_KEY` in the server environment to enable GPT-OSS 120B for interpreting free-form interview questions. PreClinic sends Groq the current question, fictional scenario facts, and previous topic labels if available, then uses the returned topics to assemble authored replies. Exam results, diagnosis, evaluation, and scoring stay with PreClinic. Groq free-plan limits are shared across learners, and the interview shows a clear message when the provider rejects a request or the limit is reached. Leave the variable unset for offline authored dialogue. The unavailable voice endpoint returns an actionable 503 and never claims a live connection. No raw audio is captured.
 
 The product category was inspired by Medkit research in the supplied packet. No Medkit source code, prompts, cases, branding, media, or assets were copied. There is no affiliation or endorsement. See [ASSET-LICENSES.md](ASSET-LICENSES.md) and [SOURCES.md](SOURCES.md).
 

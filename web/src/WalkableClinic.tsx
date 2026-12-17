@@ -405,7 +405,7 @@ export default function WalkableClinic({ patient, onTask, onBack, onChart, chart
       context.fillStyle = '#e0c481';
       context.fillRect(32,36,44,3);
       context.font = '600 19px monospace';
-      context.fillText('CLINICFORGE', 32, 75);
+      context.fillText('PreClinic', 32, 75);
       context.fillStyle = '#f5f6ec';
       context.font = '600 34px system-ui';
       context.fillText(station.title, 32, 150);

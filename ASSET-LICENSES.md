@@ -17,7 +17,7 @@
 
 Dependency lockfiles record exact installed versions, including transitive packages. This list records principal direct dependencies and is not a complete generated software bill of materials. Existing upstream license files and notices remain applicable. No redistribution license for the new application has been selected by its owner.
 
-The connected clinic interior GLB uses ClinicForge's original architecture and medical equipment together with the detailed assets listed below. The browser uses lighting tuned for Three.js. The fallback Alex mesh and idle animation are original procedural work.
+The connected clinic interior GLB uses PreClinic's original architecture and medical equipment together with the detailed assets listed below. The browser uses lighting tuned for Three.js. The fallback Alex mesh and idle animation are original procedural work.
 
 ## Detailed clinic edition
 
@@ -25,7 +25,7 @@ The clinic asset includes third-party meshes and physical materials released und
 
 | Source | Use |
 | --- | --- |
-| [Man Sitting on Chair, Mint](https://mint.gg/free-3d-models/man-sitting-on-chair) | Textured seated base mesh for fictional Alex. Breathing and head turn morphs authored for ClinicForge. |
+| [Man Sitting on Chair, Mint](https://mint.gg/free-3d-models/man-sitting-on-chair) | Textured seated base mesh for fictional Alex. Breathing and head turn morphs authored for PreClinic. |
 | [Modern Arm Chair 01, Poly Haven](https://polyhaven.com/a/modern_arm_chair_01) | Consultation, exam, and planning chairs. |
 | [Modern Wooden Cabinet, Poly Haven](https://polyhaven.com/a/modern_wooden_cabinet) | Consultation and planning storage. |
 | [Potted Plant 02, Poly Haven](https://polyhaven.com/a/potted_plant_02) | Corridor and room plants. Hidden soil geometry simplified. |

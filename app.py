@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from api.main import app as encounter_api
 
 PUBLIC = Path(__file__).resolve().parent / "public"
-app = FastAPI(title="ClinicForge", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="PreClinic", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/api", encounter_api)
 
 

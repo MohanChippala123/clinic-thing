@@ -52,7 +52,7 @@ def page(message: str = '', unlocked: bool = False, status: int = 200):
     notice = f'<p role="alert">{escape(message)}</p>' if message else ''
     return HTMLResponse(
         f'''<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>ClinicForge Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PreClinic Admin</title>
 <style>
 body{{margin:0;background:#eff5f6;color:#14283b;font:16px system-ui}}
 main{{max-width:28rem;margin:12vh auto;padding:2rem;background:#fff;border:1px solid #d7e2e8;border-radius:14px}}
@@ -61,7 +61,7 @@ input{{box-sizing:border-box;width:100%;padding:.7rem;margin:.4rem 0 1rem;border
 button{{background:#087565;color:#fff;border:0;border-radius:7px;padding:.68rem 1rem;font:650 1rem system-ui}}
 dd{{margin:.25rem 0 .7rem}} [role=alert]{{color:#9a3429}}
 @media(max-width:520px){{main{{margin:2rem 1rem;padding:1.25rem}}}}
-</style><main><a href="/">ClinicForge</a>{notice}{body}</main></html>''',
+</style><main><a href="/">PreClinic</a>{notice}{body}</main></html>''',
         status_code=status,
         headers={'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY',
                  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"},

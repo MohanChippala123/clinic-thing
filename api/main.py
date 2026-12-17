@@ -20,7 +20,7 @@ if os.getenv('VERCEL') and not DATABASE_URL:
  raise RuntimeError('Vercel requires a durable PostgreSQL DATABASE_URL. Local SQLite is not supported on Vercel.')
 if os.getenv('APP_MODE','fixture') != 'fixture':
  raise RuntimeError('Only APP_MODE=fixture is implemented. Live inference is not configured.')
-app=FastAPI(title='ClinicForge fixture API',version='0.1.0')
+app=FastAPI(title='PreClinic fixture API',version='0.1.0')
 def uid():return str(uuid.uuid4())
 def now():return datetime.now(timezone.utc).isoformat()
 def connect():

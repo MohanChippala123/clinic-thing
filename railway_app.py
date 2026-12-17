@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 if os.getenv('RAILWAY_ENVIRONMENT_ID') and not (
     os.getenv('DATABASE_URL') or os.getenv('POSTGRES_URL') or Path('/data').is_mount()
 ):
-    raise RuntimeError('Attach a Railway volume at /data before starting ClinicForge.')
+    raise RuntimeError('Attach a Railway volume at /data before starting PreClinic.')
 
 from app import PUBLIC, app
 

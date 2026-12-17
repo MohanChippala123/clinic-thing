@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ClinicForge fixture API",
+    "title": "PreClinic fixture API",
     "version": "0.1.0"
   },
   "paths": {
